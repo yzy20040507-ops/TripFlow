@@ -1,28 +1,33 @@
 # TripFlow 旅中改线助手
 
-TripFlow 是一份可交互的产品作品集。访问者可以在上海半日游工作台里点击地图标记、缩放、拖动地图，模拟下雨、排队或走累，比较替代路线并确认行程。16:30 的预约及 10 分钟入场缓冲是固定约束。
+TripFlow 是一个旅中自由输入改线原型。访问者可以描述出发时间改变、预算变少、想找座位等变化。模型将文本转成结构化约束，行程引擎在上海衡复街区的演示地点中筛选和排序，再把路线、预计到场时间和入场缓冲放到同一张地图上。用户可以预览、采用或撤销草案。16:30 的摄影展及 10 分钟入场缓冲是固定条件。
 
 旅行衣橱沿用 [AIWardrobe](https://github.com/yzy20040507-ops/AIWardrobe) 的样衣和天气感知搭配思路。改线后可以看到更新的目的地和步行时长，雨天带来不同的裤装推荐和随身清单。支持换装、上传衣物照片、勾选清单。照片和衣橱选择保存在当前浏览器中。
 
 ## 本地体验
 
-直接打开 `index.html`，或用 Node.js 20+ 启动本地预览。
+直接打开 `index.html` 可以体验文本规则。使用 Node.js 20+ 安装本机模型运行库并启动完整预览。
 
 ```powershell
-node server.cjs
+npm ci --ignore-scripts
+npm start
 ```
 
-浏览器打开 `http://127.0.0.1:4173/`。默认走规则演示。场所名、预约、花费、开放时间及通勤耗时均是演示设定。地图底图使用上海衡复街区道路数据，路线为演示连线。
+浏览器打开 `http://127.0.0.1:4173/`。场所名、预约、花费、开放时间及通勤耗时均是演示设定。地图底图使用上海衡复街区道路数据，路线为演示连线。
 
-## 模型接入
+## 自由文本与模型
 
-可使用已授权的 OpenAI 或兼容 Chat Completions 的模型服务。将 `TRIPFLOW_API_KEY` 和 `TRIPFLOW_MODEL` 配置为服务端环境变量。`TRIPFLOW_API_BASE` 可选，默认 `https://api.openai.com/v1/`。通过本机环境配置或 Node.js 的 `--env-file` 传入密钥，提交前确认仓库没有包含密钥。模型需支持 JSON 模式。 [Chat Completions 接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+- **本机模型**。通过「启用模型」选择通义千问。需要支持 WebGPU 的浏览器，首次会下载和编译模型；文字在本机运行。 [WebLLM](https://webllm.mlc.ai/)
+- **云模型**。在同一处使用 OpenRouter OAuth 授权自己的账号。公开版调用 `openrouter/free`，授权在当前浏览器标签页保存。 [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth)
+- **文字试用**。无需安装或授权，按规则读取常见表达和显式数值。模型调用失败时会标注规则回退。适用于预览交互和预约校验。
+
+用自己的 OpenAI 兼容服务时，将 `TRIPFLOW_API_KEY` 和 `TRIPFLOW_MODEL` 配置为服务端环境变量。`TRIPFLOW_API_BASE` 可选，默认 `https://api.openai.com/v1/`。通过本机环境配置或 Node.js 的 `--env-file` 传入密钥。模型需支持 JSON 模式。 [Chat Completions 接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
 ```powershell
 node --env-file=.env server.cjs
 ```
 
-启用后，偏好区会显示自然语言输入。规则先按开放时间、步行时间和预约缓冲筛选。模型只返回现有候选 ID 的排序，浏览器与服务器都会核验。调用失败时回到原有规则排序。服务器默认只监听本机。
+自由输入始终可见。任一模型返回的时间、预算、步行条件和场景偏好均经字段验证。路线引擎根据固定地点的时间、花费和预约缓冲独立计算。服务端默认监听本机。
 
 如需调用原 AIWardrobe 服务，将 `TRIPFLOW_WARDROBE_URL` 设为其后端地址，例如 `http://127.0.0.1:8000`。旅行衣橱会显示「使用 AIWardrobe 推荐」，把当前城市、场景和停留点传给它的 `/api/recommendation`。原服务独立读取自己的衣橱和天气配置。公开版默认可直接试用样衣、手动录入和规则搭配。
 
@@ -32,11 +37,11 @@ node --env-file=.env server.cjs
 2. 在仓库 **Settings → Pages → Build and deployment** 将 Source 设为 **GitHub Actions**。启用后运行一次 **Deploy TripFlow to GitHub Pages**。
 3. 打开 Actions 部署结果给出的 `https://账号.github.io/仓库名/`。投递前，从未登录的浏览器和国内手机流量试一次，确认核心操作走得通。 [GitHub Pages 官方发布说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-GitHub Pages 部署的是静态演示版本。演示无需外部地图服务、字体 CDN 或模型密钥。要对外提供模型模式，需要部署服务端并设置限流、访问控制和费用上限。
+GitHub Pages 版本可使用文字试用，也可在浏览器启用本机模型或授权 OpenRouter。要默认提供共享模型，需要单独部署服务端和管理调用配额。浏览器端模型运行库随网页一并发布，模型权重由 WebLLM 下载。
 
 ## 作品陈述
 
-> TripFlow 是一个旅中改线助手。比如人在上海玩，临时下雨，傍晚还有展览预约。原型会先排除赶不上的候选，然后把每条可行路线的步行时间、开销和预计到场时间摆在一起，最后由用户确认。在接入模型后，用户可以直接说想怎么逛，模型在可行候选里做排序。
+> TripFlow 是一个旅中改线助手。用户可以输入“我迟到了半小时，预算只剩 30 元，想找室内坐会儿”。模型读取这个变化，行程引擎排除赶不上预约的路线，再把调整后的路线、开销和预计到场时间一起展示。用户看过草案后确认是否更新。
 
 当前状态为个人作品原型。网页包含针对小红书、携程的产品切入点，以及后续可用性验证计划。
 

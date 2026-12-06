@@ -1,0 +1,7 @@
+{
+  "name": "tripflow-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "start": "node server.cjs" },
+  "dependencies": { "@mlc-ai/web-llm": "0.2.89" }
+}

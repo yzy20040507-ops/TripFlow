@@ -39,23 +39,24 @@ window.createTripFlowMap = function createTripFlowMap({ canvas, pins, onChoose }
       }
     }
 
-    ctx.fillStyle = '#e4ebe5';
+    ctx.fillStyle = '#171b33';
     ctx.fillRect(0, 0, width, height);
     for (const feature of streets) {
       const geometry = feature.path.map(([x, y]) => [x / 1000, y / 1000]);
-      if (feature.kind === 'park') drawLine(geometry, '#c8dfc6', 0, false, true);
-      else drawLine(geometry, '#fdfdfa', feature.kind === 'main' ? 7 : 3.1);
+      if (feature.kind === 'park') drawLine(geometry, '#2a2b49', 0, false, true);
+      else drawLine(geometry, feature.kind === 'main' ? '#3c4262' : '#2b3150', feature.kind === 'main' ? 6 : 2.7);
     }
     ctx.font = '600 13px system-ui, sans-serif';
-    ctx.fillStyle = '#647a71';
+    ctx.fillStyle = '#a2a7c5';
     ctx.fillText('衡复历史风貌区', ...point([.54, .16]));
     ctx.fillText('徐汇区', ...point([.16, .85]));
 
     for (const route of routes) {
       const [start, stop, end] = route.points;
-      const shape = [start, [start[0], stop[1] + .05], stop, [end[0] - .04, stop[1]], end];
-      drawLine(shape, '#fff', route.ghost ? 6 : 9, route.ghost);
-      drawLine(shape, route.ghost ? '#b66a52' : '#23755c', route.ghost ? 3 : 5, route.ghost);
+      const shape = end ? [start, [start[0], stop[1] + .05], stop, [end[0] - .04, stop[1]], end] : [start, [.54,.61], [.72,.55], stop];
+      const isAlternate = route.style === 'alternate';
+      if (!isAlternate) drawLine(shape, route.style === 'preview' ? '#ff857a3c' : '#bcaeff35', 13);
+      drawLine(shape, { alternate: '#868aaa', current: '#c4b4ff', preview: '#ff9286' }[route.style], isAlternate ? 3 : 4.5, isAlternate);
     }
 
     activePins.forEach((pin, index) => {

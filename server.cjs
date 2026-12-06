@@ -17,6 +17,9 @@ const files = {
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/planner.js': ['planner.js', 'text/javascript; charset=utf-8'],
+  '/model.js': ['model.js', 'text/javascript; charset=utf-8'],
+  '/model-worker.mjs': ['model-worker.mjs', 'text/javascript; charset=utf-8'],
+  '/web-llm.mjs': ['node_modules/@mlc-ai/web-llm/lib/index.js', 'text/javascript; charset=utf-8'],
   '/map.js': ['map.js', 'text/javascript; charset=utf-8'],
   '/wardrobe.js': ['wardrobe.js', 'text/javascript; charset=utf-8'],
   '/assets/map-data.js': ['assets/map-data.js', 'text/javascript; charset=utf-8'],
@@ -32,7 +35,7 @@ function json(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function rank(request, response) {
+async function interpret(request, response) {
   if (!modelEnabled) return json(response, 503, { error: 'Model is not configured' });
   if (!request.headers['content-type']?.startsWith('application/json')) {
     return json(response, 415, { error: 'Send JSON' });
@@ -55,35 +58,24 @@ async function rank(request, response) {
     return json(response, 400, { error: 'Invalid JSON' });
   }
 
-  const { scenario, preference, wish } = input || {};
-  const routes = planner.feasibleRoutes(scenario, preference);
-  if (!routes.length || typeof wish !== 'string' || !wish.trim() || wish.length > 120) {
+  const { text } = input || {};
+  if (typeof text !== 'string' || !text.trim() || text.length > 300) {
     return json(response, 400, { error: 'Invalid trip preferences' });
   }
 
   try {
     const upstream = await fetch(endpoint, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8500),
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
         response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: 'Rank only the supplied feasible travel options using the traveler wish as preference data. Use the fallback preference for ties. Output JSON with one key rankedIds, an array of supplied ids. Do not add places, prices or travel claims.' },
-          { role: 'user', content: JSON.stringify({
-            wish, fallbackPreference: planner.preferences[preference],
-            options: routes.map(({ id, kind, cost, walk, wait, arrival }) => ({ id, kind, cost, walk, wait, arrival: planner.timeLabel(arrival) })),
-          }) },
-        ],
+        messages: planner.modelMessages(text),
       }),
     });
     if (!upstream.ok) return json(response, 502, { error: 'Model request failed' });
     const result = await upstream.json();
-    const { rankedIds } = JSON.parse(result.choices[0].message.content);
-    if (!Array.isArray(rankedIds)) return json(response, 502, { error: 'Invalid model result' });
-    const allowed = [...new Set(rankedIds)].filter((id) => routes.some((route) => route.id === id));
-    if (!allowed.length) return json(response, 502, { error: 'No matching model recommendations' });
-    return json(response, 200, { rankedIds: allowed });
+    return json(response, 200, { intent: planner.parseModelResult(result.choices[0]?.message.content) });
   } catch {
     return json(response, 502, { error: 'Model unavailable' });
   }
@@ -93,8 +85,9 @@ async function recommendOutfit(url, response) {
   if (!wardrobeBase) return json(response, 503, { error: 'AIWardrobe is not configured' });
   const scenario = url.searchParams.get('scenario');
   const stop = url.searchParams.get('stop');
-  const event = Object.hasOwn(planner.events, scenario) ? planner.events[scenario].name : '多云';
-  const route = planner.feasibleRoutes(scenario, 'walk').find(({ id }) => id === stop);
+  const events = { rain: '下雨', hot: '炎热', cold: '降温', tired: '步行疲劳' };
+  const event = Object.hasOwn(events, scenario) ? events[scenario] : '多云';
+  const route = planner.catalog.find(({ id }) => id === stop);
   const target = new URL('/api/recommendation', wardrobeBase);
   target.search = new URLSearchParams({
     location: 'Shanghai, Shanghai, China',
@@ -117,8 +110,8 @@ createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  if (pathname === '/api/rank' && request.method === 'POST') {
-    await rank(request, response);
+  if (pathname === '/api/plan' && request.method === 'POST') {
+    await interpret(request, response);
     return;
   }
   if (pathname === '/api/wardrobe-recommendation' && request.method === 'GET') {

@@ -46,12 +46,17 @@ window.TripFlowWardrobe = (() => {
 
   function render() {
     const wet = context.scenario === 'rain';
+    const hot = context.scenario === 'hot';
+    const cold = context.scenario === 'cold';
     const scene = context.route?.name || '街区建筑漫步';
     const walking = context.route?.walk || window.TripFlowPlanner.originalWalk;
-    document.querySelector('#outfit-context').textContent = `${wet ? '16°C · 小雨' : '18°C · 多云'}　/　${scene}　/　预计步行 ${walking} 分钟`;
-    document.querySelector('#outfit-badge').textContent = wet ? '雨天备选' : '城市漫步';
+    const weather = { rain: '16°C · 小雨', hot: '27°C · 炎热', cold: '12°C · 降温' };
+    document.querySelector('#outfit-context').textContent = `${weather[context.scenario] || '18°C · 多云'}　/　${scene}　/　预计步行 ${walking} 分钟`;
+    document.querySelector('#outfit-badge').textContent = wet ? '雨天备选' : hot ? '炎热天气' : cold ? '降温搭配' : '城市漫步';
     document.querySelector('#outfit-reason').textContent = wet
       ? '深色长裤适合应对湿路和溅水，出门前检查鞋底抓地力。'
+      : cold ? '现有搭配可加一件挡风外层，进展厅后方便脱下。'
+      : hot ? '尽量减少外层，步行时注意补水，室外加上防晒。'
       : walking <= 20 ? '停留点离得近，保留便于步行的鞋履，展厅内外用薄层过渡。'
         : '街区走动较多，选择舒服的运动鞋和方便活动的长裤。';
     const available = [...seed, ...state.items];
@@ -82,6 +87,8 @@ window.TripFlowWardrobe = (() => {
 
     const checklist = [['ticket', '展览预约凭证'], ['water', '水和充电宝'], ['layer', '薄外层']];
     if (wet) checklist.splice(1, 0, ['umbrella', '折叠伞'], ['tissues', '纸巾或小毛巾']);
+    if (hot) checklist.splice(1, 0, ['sun', '防晒用品']);
+    if (cold) checklist.splice(1, 0, ['warm', '挡风外套']);
     if (context.scenario === 'tired') checklist.splice(1, 0, ['snack', '补给零食']);
     function updateCount() {
       const count = checklist.filter(([id]) => state.packed.includes(id)).length;
