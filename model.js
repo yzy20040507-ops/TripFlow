@@ -100,7 +100,7 @@ window.TripFlowModel = (() => {
   }
 
   async function understand(text, { mode, progress, signal }) {
-    if (mode === 'browser') return planner.parseModelResult(await runBrowser(planner.modelMessages(text), progress, signal));
+    if (mode === 'browser') return planner.parseModelResult(await runBrowser(planner.modelMessages(text, true), progress, signal));
     if (mode === 'server') {
       const response = await fetch('./api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }), signal });

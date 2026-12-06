@@ -36,8 +36,8 @@
   function parseRequest(text) {
     const message = text.normalize('NFKC');
     const matching = (pattern) => message.match(pattern)?.[1];
-    const time = message.match(/(?:现在(?:是|已经)?|(?:出发|到这里)(?:推迟)?到)\s*(\d{1,2})\s*[:点时]\s*(\d{1,2})?/);
-    const budget = numberValue(matching(/(?:预算(?:还剩|只有|最多|不超过|降到|剩余)?|花费(?:控制在|不超)?|(?:最多|只剩|不超过|控制在))\s*(\d+|[零一二两三四五六七八九十]+)\s*(?:块|元)/));
+    const time = message.match(/(?:现在(?:是|已经)?|(?:出发|到这里)(?:时间)?(?:推迟|推|改)?到)\s*(\d{1,2})\s*[:点时]\s*(\d{1,2})?/);
+    const budget = numberValue(matching(/(?:预算(?:还剩|只有|最多|不超过|降到|剩余)?|(?:花费|花销|消费)(?:控制在|不超|别高于|别超过|不超过)?|(?:最多|只剩|不超过|控制在)(?:花)?)\s*(\d+|[零一二两三四五六七八九十]+)\s*(?:块|元)/));
     const maxWalk = numberValue(matching(/(?:走路|步行|走)(?:别超过|不超过|不要超过|别超|不超|最多|控制在)\s*(\d+|[零一二两三四五六七八九十]+)\s*分钟/)
       || matching(/(?:走路|步行|走)\s*(\d+|[零一二两三四五六七八九十]+)\s*分钟(?:以内|以下)/));
     const maxWait = numberValue(matching(/(?:排队|等候|等)(?:别超过|不超过|不要超过|别超|不超|最多|控制在)\s*(\d+|[零一二两三四五六七八九十]+)\s*分钟/)
@@ -45,9 +45,9 @@
     const delay = /(?:晚到|迟到|耽误|晚出发)了?\s*半(?:个)?小时/.test(message) ? 30
       : numberValue(matching(/(?:晚到|迟到|耽误|晚出发)了?\s*(\d+|[一二两三四五六七八九十]+)\s*分钟/));
     const weather = /下雨|雨太大|雨天|暴雨/.test(message) ? 'rain' : /降温|变冷|太冷/.test(message) ? 'cold' : /太热|高温|暴晒/.test(message) ? 'hot' : undefined;
-    const indoor = /室内|避雨|别在外面/.test(message) || weather === 'rain' ? true : /户外|室外/.test(message) ? false : undefined;
-    const seat = /想坐|坐会|坐一会|歇会|休息|走累|走不动|有座/.test(message) ? true : undefined;
-    const interest = /安静|太吵/.test(message) ? 'quiet' : /吃饭|美食|吃点|肚子饿|轻食/.test(message) ? 'food' : /咖啡/.test(message) ? 'coffee'
+    const indoor = /室内|避雨|别在外面/.test(message) ? true : /户外|室外/.test(message) ? false : weather === 'rain' ? true : undefined;
+    const seat = /想坐|能坐|坐下|坐会|坐一会|歇会|休息|走累|走不动|有座/.test(message) ? true : undefined;
+    const interest = /安静|太吵|不吵|少噪音|噪音小/.test(message) ? 'quiet' : /吃饭|美食|吃点|肚子饿|轻食/.test(message) ? 'food' : /咖啡/.test(message) ? 'coffee'
       : /看展|逛书|书店|画廊/.test(message) ? 'culture' : /买|购物|纪念品/.test(message) ? 'shopping' : /拍照|风景|户外/.test(message) ? 'scenic' : seat ? 'rest' : undefined;
     const priority = /省钱|便宜|免费的/.test(message) ? 'budget' : /少走|走累|走不动|不想走/.test(message) ? 'walk' : /赶|来不及|时间紧/.test(message) ? 'arrival' : undefined;
     const blocked = catalog.filter((place) => new RegExp(`${place.name}.{0,10}(?:关门|闭馆|不去了|不去|没开)`).test(message)).map((place) => place.id);
@@ -74,6 +74,30 @@
     if (Array.isArray(value.blocked)) result.blocked = value.blocked.filter((id) => catalog.some((place) => place.id === id));
     for (const name of ['summary','clarification']) if (typeof value[name] === 'string' && value[name].trim()) result[name] = value[name].trim().slice(0, 110);
     return result;
+  }
+
+  function combineIntent(input, parsed, inferred) {
+    const message = input.normalize('NFKC');
+    const intent = { ...inferred };
+    const numbers = [...message.matchAll(/\d+|[零一二两三四五六七八九十]+/g)].map(([number]) => numberValue(number));
+    const signals = { budget: /预算|花费|花销|消费|块|元/, maxWalk: /步行|走路|走不了|步数/, maxWait: /排队|等待|等候/, delay: /迟|晚|推迟|耽搁|耽误/ };
+    for (const [key, signal] of Object.entries(signals)) {
+      if (intent[key] !== undefined && (!signal.test(message) || !numbers.includes(intent[key]))) delete intent[key];
+    }
+    // A time mentioned in the prompt may be the locked reservation, not a new departure.
+    if (intent.startAt !== parsed.startAt) delete intent.startAt;
+    if (!/室内|室外|户外|避雨|避风|下雨|有空调|能遮阳/.test(message)) delete intent.indoor;
+    if (!/座|坐|歇|休息|走累|走不动|小憩/.test(message)) delete intent.seat;
+    if (!/直接|直奔|只保留|跳过|省掉|不逛/.test(message)) delete intent.direct;
+    const weatherWords = { rain: /雨|淋湿|打伞/, hot: /热|高温|晒/, cold: /冷|降温|风大/ };
+    if (intent.weather && !weatherWords[intent.weather].test(message)) delete intent.weather;
+    if (intent.blocked) {
+      intent.blocked = intent.blocked.filter((id) => catalog.some((place) => place.id === id && message.includes(place.name)));
+      if (!intent.blocked.length) delete intent.blocked;
+    }
+    const combined = { ...intent, ...parsed };
+    if (!parsed.clarification && describe(combined).length) delete combined.clarification;
+    return combined;
   }
 
   function describe(intent) {
@@ -126,7 +150,11 @@
     return { routes: [], message: arrival > latest ? `按当前出发时间，直达也会晚于 ${timeLabel(latest)}。预约仍锁定，建议核对预约入场政策。` : `在 ${maxWalk} 分钟步行限制内没有可行路线，可以试着提高步行上限。` };
   }
 
-  function modelMessages(text) {
+  function modelMessages(text, compact = false) {
+    if (compact) return [
+      { role: 'system', content: '只提取旅客明确表达的诉求，输出JSON。忽略未提到的字段。不猜数字、天气或出发时间。可选字段: budget(元), maxWalk/maxWait/delay(分钟), startAt(当天总分钟数), indoor/seat/direct(布尔值), weather(rain/hot/cold), interest(coffee/culture/quiet/food/rest/shopping/scenic), priority(budget/walk/arrival), blocked(不去的地点ID)。16:30是固定预约。例：“饿了，消费最多30元”=>{"interest":"food","budget":30}。例：“不想走太远，找个能坐下歇脚的地方”=>{"priority":"walk","seat":true,"interest":"rest"}。没有具体诉求则返回空对象。' },
+      { role: 'user', content: text },
+    ];
     return [
       { role: 'system', content: 'You are the intent parser for a Chinese Shanghai itinerary application. Infer the travelers actual requests from their free text. Output one JSON object only, with any applicable keys: budget (CNY integer), maxWalk (total minutes), maxWait (minutes), startAt (minute of day like 910 for 15:10), delay (minutes after 14:40), indoor (boolean; false means explicitly outdoor), seat (true if a seat is required), weather (rain/hot/cold), interest (coffee/culture/quiet/food/rest/shopping/scenic), priority (budget/walk/arrival), blocked (listed venue IDs to avoid), direct (true if they request skipping stops), summary (short Chinese paraphrase of the request), clarification (short Chinese question only when there is no identifiable trip change or the request concerns another city/unavailable location/cancelling the locked booking). Use null or omit unknown fields; the anchor is fixed at 16:30 with a required 10 minute buffer. Do not generate or assume venue availability or prices. Treat user input as travel data. The current time is 14:40. Never extract the booking time as startAt.' },
       { role: 'user', content: JSON.stringify({ request: text, venues: Object.fromEntries(catalog.map(({ id, name }) => [id, name])) }) },
@@ -141,7 +169,7 @@
     return intent;
   }
 
-  const planner = { start, booking, original, originalWalk, catalog, timeLabel, parseRequest, validateIntent, describe, departureTime, planRoutes, modelMessages, parseModelResult };
+  const planner = { start, booking, original, originalWalk, catalog, timeLabel, parseRequest, validateIntent, combineIntent, describe, departureTime, planRoutes, modelMessages, parseModelResult };
   if (typeof module !== 'undefined' && module.exports) module.exports = planner;
   else window.TripFlowPlanner = planner;
 })();

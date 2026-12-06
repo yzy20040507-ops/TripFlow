@@ -278,15 +278,13 @@ form.addEventListener('submit', async (event) => {
   const parsed = planner.parseRequest(text);
   let intent = parsed;
   setBusy(true, '正在读取变化并检查预约…');
-  const timeout = setTimeout(() => controller.abort('timeout'), mode === 'browser' ? 180000 : 26000);
+  const timeout = setTimeout(() => controller.abort('timeout'), mode === 'browser' ? 240000 : 26000);
   try {
     if (mode !== 'rules') {
       const fromModel = await model.understand(text, { mode, signal: controller.signal, progress: (percent) => {
         if (request === controller) setBusy(true, percent < 100 ? `本机模型准备中 · ${percent}%` : '本机模型正在理解你的输入…');
       } });
-      intent = { ...parsed, ...fromModel };
-      for (const key of ['budget','maxWalk','maxWait','startAt','delay','direct','clarification']) if (parsed[key] !== undefined) intent[key] = parsed[key];
-      if (parsed.blocked) intent.blocked = [...new Set([...(intent.blocked || []), ...parsed.blocked])];
+      intent = planner.combineIntent(text, parsed, fromModel);
       sourceLabel = { server: '服务端模型已解析', browser: '本机通义千问已解析', cloud: 'OpenRouter 云模型已解析' }[mode];
     }
   } catch {

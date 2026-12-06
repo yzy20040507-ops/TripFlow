@@ -1,6 +1,20 @@
 import { CreateMLCEngine, prebuiltAppConfig } from './web-llm.mjs';
 
 let engine;
+const schema = JSON.stringify({
+  type: 'object',
+  properties: {
+    budget: { type: 'integer' }, maxWalk: { type: 'integer' }, maxWait: { type: 'integer' },
+    startAt: { type: 'integer' }, delay: { type: 'integer' },
+    indoor: { type: 'boolean' }, seat: { type: 'boolean' }, direct: { type: 'boolean' },
+    weather: { enum: ['rain','hot','cold'] },
+    interest: { enum: ['coffee','culture','quiet','food','rest','shopping','scenic'] },
+    priority: { enum: ['budget','walk','arrival'] },
+    blocked: { type: 'array', items: { type: 'string' } },
+    summary: { type: 'string' }, clarification: { type: 'string' },
+  },
+  additionalProperties: false,
+});
 self.onmessage = async ({ data }) => {
   try {
     if (!engine) {
@@ -17,7 +31,7 @@ self.onmessage = async ({ data }) => {
       messages: data.messages,
       max_tokens: 240,
       temperature: 0,
-      response_format: { type: 'json_object' },
+      response_format: { type: 'json_object', schema },
     });
     self.postMessage({ content: result.choices[0]?.message.content });
   } catch (error) {

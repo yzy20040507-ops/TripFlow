@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#16172c">
   <meta name="description" content="TripFlow 是一个旅中改线产品原型。试试如何在天气、排队或体力变化时，锁定已预约项目并重排接下来的行程。">
   <title>TripFlow｜旅中改线助手</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./runtime.js" defer></script>
-  <script src="./planner.js" defer></script>
-  <script src="./model.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script src="./runtime.js?v=3" defer></script>
+  <script src="./planner.js?v=3" defer></script>
+  <script src="./model.js?v=3" defer></script>
   <script src="./assets/map-data.js" defer></script>
-  <script src="./map.js" defer></script>
-  <script src="./wardrobe.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./map.js?v=3" defer></script>
+  <script src="./wardrobe.js?v=3" defer></script>
+  <script src="./app.js?v=3" defer></script>
 </head>
 <body>
   <header class="site-header" id="top">
@@ -118,7 +118,7 @@
   </main>
   <dialog id="model-dialog" aria-labelledby="model-title">
     <div class="panel-heading"><div><h3 id="model-title">选择改线模型</h3><p id="model-dialog-status"></p></div><button type="button" class="close-dialog" id="close-model" aria-label="关闭模型设置">×</button></div>
-    <div class="model-option"><div><strong>本机通义千问</strong><p>支持 WebGPU 的浏览器首次需下载模型，之后在设备上处理输入。</p></div><button type="button" class="button secondary" id="enable-browser-model">启用本机模型</button></div>
+    <div class="model-option"><div><strong>本机通义千问</strong><p>需要支持 WebGPU 的浏览器。首次下载约 300 MB，输入在设备上处理。</p></div><button type="button" class="button secondary" id="enable-browser-model">启用本机模型</button></div>
     <div class="model-option"><div><strong>OpenRouter 云模型</strong><p>需授权自己的账号。使用免费模型，输入会发送给 OpenRouter。</p></div><button type="button" class="button secondary" id="authorize-model">授权云模型</button></div>
     <button id="disconnect-model" type="button" class="inline-button" hidden>切回文字试用</button>
     <p id="model-message" class="form-note" role="status"></p>
