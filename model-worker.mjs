@@ -5,13 +5,11 @@ const schema = JSON.stringify({
   type: 'object',
   properties: {
     budget: { type: 'integer' }, maxWalk: { type: 'integer' }, maxWait: { type: 'integer' },
-    startAt: { type: 'integer' }, delay: { type: 'integer' },
-    indoor: { type: 'boolean' }, seat: { type: 'boolean' }, direct: { type: 'boolean' },
+    delay: { type: 'integer' }, stay: { type: 'integer' },
+    indoor: { type: 'boolean' }, seat: { type: 'boolean' }, direct: { type: 'boolean' }, openOnly: { type: 'boolean' },
     weather: { enum: ['rain','hot','cold'] },
     interest: { enum: ['coffee','culture','quiet','food','rest','shopping','scenic'] },
     priority: { enum: ['budget','walk','arrival'] },
-    blocked: { type: 'array', items: { type: 'string' } },
-    summary: { type: 'string' }, clarification: { type: 'string' },
   },
   additionalProperties: false,
 });

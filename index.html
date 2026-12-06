@@ -3,128 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16172c">
-  <meta name="description" content="TripFlow 是一个旅中改线产品原型。试试如何在天气、排队或体力变化时，锁定已预约项目并重排接下来的行程。">
-  <title>TripFlow｜旅中改线助手</title>
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script src="./runtime.js?v=3" defer></script>
-  <script src="./planner.js?v=3" defer></script>
-  <script src="./model.js?v=3" defer></script>
-  <script src="./assets/map-data.js" defer></script>
-  <script src="./map.js?v=3" defer></script>
-  <script src="./wardrobe.js?v=3" defer></script>
-  <script src="./app.js?v=3" defer></script>
+  <meta name="theme-color" content="#17182c">
+  <meta name="description" content="TripFlow 上海步行改线。搜索真实地点，根据到场时间计算步行路线，查看沿途站点和天气。">
+  <title>TripFlow｜上海步行行程</title>
+  <link rel="stylesheet" href="./vendor/leaflet.css?v=4">
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script src="./runtime.js?v=4" defer></script>
+  <script src="./vendor/leaflet.js?v=4" defer></script>
+  <script src="./vendor/suncalc.js?v=4" defer></script>
+  <script src="./vendor/opening-hours.js?v=4" defer></script>
+  <script src="./planner.js?v=4" defer></script>
+  <script src="./model.js?v=4" defer></script>
+  <script src="./live-data.js?v=4" defer></script>
+  <script src="./map.js?v=4" defer></script>
+  <script src="./wardrobe.js?v=4" defer></script>
+  <script src="./app.js?v=4" defer></script>
 </head>
 <body>
-  <header class="site-header" id="top">
+  <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">↝</span>TripFlow</a>
-      <nav aria-label="网站导航"><a href="#demo">行程工作台</a><a href="#wardrobe">旅行衣橱</a><a href="#case">产品案例</a></nav>
+      <a class="brand" href="#itinerary"><span class="brand-mark" aria-hidden="true">↝</span>TripFlow</a>
+      <span class="city-label">上海 · 步行</span>
+    </div>
+    <div class="shell main-tabs" role="tablist" aria-label="TripFlow 功能">
+      <button type="button" role="tab" id="tab-itinerary" aria-selected="true" aria-controls="itinerary">行程</button>
+      <button type="button" role="tab" id="tab-replan" aria-selected="false" aria-controls="replan" tabindex="-1">改线</button>
+      <button type="button" role="tab" id="tab-wardrobe" aria-selected="false" aria-controls="wardrobe" tabindex="-1">旅行衣橱</button>
+      <button type="button" role="tab" id="tab-case" aria-selected="false" aria-controls="case" tabindex="-1">项目说明</button>
     </div>
   </header>
-  <main>
-    <section class="shell hero" aria-labelledby="hero-title">
-      <div class="hero-cover">
-        <img src="./assets/wukang.jpg" width="1280" height="853" alt="上海武康大楼" fetchpriority="high">
-        <div class="hero-copy">
-          <p class="eyebrow">上海 · 衡复街区</p>
-          <h1 id="hero-title">计划变了，<span>下一站呢？</span></h1>
-          <p class="lede">用一句话重排上海半日行程。</p>
-        </div>
-        <div class="hero-weather" id="hero-weather"><span aria-hidden="true">☁</span><div><strong>18°C · 多云</strong><small>周六 14:40 · 模拟天气</small></div></div>
-      </div>
-    </section>
-
-    <section class="shell demo-section" id="demo" aria-labelledby="demo-title">
-      <div class="section-heading">
-        <h2 id="demo-title">行程工作台</h2>
-        <button id="model-settings" type="button" class="mode-label">启用模型</button>
-      </div>
-      <div class="demo-grid">
-        <section class="panel replanner" aria-labelledby="change-title">
-          <div class="panel-heading"><div><h3 id="change-title" tabindex="-1">旅途中发生了什么？</h3><p>把时间、预算、想去的地方一起告诉我。</p></div></div>
-          <form id="replan-form">
-            <div class="composer">
-              <label class="sr-only" for="wish">描述旅途中的变化</label>
-              <textarea id="wish" name="wish" maxlength="300" required rows="4" placeholder="例如：我晚到了半小时，预算只剩 30 元，想找个安静的地方坐一会儿。16:30 的展览照常。"></textarea>
-              <div class="composer-foot"><span id="mode-label" class="source-label">文字试用</span><span id="character-count" aria-hidden="true">0 / 300</span></div>
-            </div>
-            <div class="example-options" role="group" aria-label="填入示例">
-              <button type="button" data-example="我晚到了半小时，预算只剩30元，想找个安静的地方坐一会儿。16:30的展览照常。">晚到了，想坐一会儿</button>
-              <button type="button" data-example="突然下雨了，想找个室内能吃点东西的地方，预算30元，步行不超过20分钟。">下雨了，找个地方吃饭</button>
-              <button type="button" data-example="现在已经15:55了，想逛个免费的地方，最后还要赶上16:30的展览。">只剩半小时</button>
-            </div>
-            <div class="reservation"><span class="reservation-mark" aria-hidden="true">◈</span><div><strong>16:30 · 衡复摄影展</strong><span>预约锁定 · 最晚 16:20 到场</span></div></div>
-            <div class="generate-actions"><button class="button primary generate" type="submit" id="generate"><span aria-hidden="true">✦</span> 生成改线</button><button class="button secondary" type="button" id="cancel-generation" hidden>取消</button></div>
-            <p class="form-note" id="demo-note">可先用文字试用，或在模型设置中启用本机模型和云模型。</p>
-            <p class="generation-progress" id="generation-progress" role="status" hidden></p>
-          </form>
-          <section class="results" id="results" aria-labelledby="results-title" hidden>
-            <div class="panel-heading results-heading"><div><h3 id="results-title" tabindex="-1">接下来可以这么走</h3><p id="results-context"></p></div><button class="inline-button reset" type="button" id="reset">恢复原行程</button></div>
-            <ul class="constraints" id="constraints" aria-label="已识别的行程要求"></ul>
-            <div class="result-grid" id="result-grid"></div>
-            <p id="results-note" class="form-note"></p>
-          </section>
-        </section>
-        <section class="panel trip-panel" aria-labelledby="trip-title">
-          <div class="panel-heading"><div><h3 id="trip-title" tabindex="-1">路线预览</h3><p>点击站点查看时间和去向。</p></div><span class="state-pill" id="trip-state">原行程</span></div>
-          <div class="map-wrap">
-            <canvas id="route-map" height="214" aria-hidden="true"></canvas>
-            <div id="map-pins" class="map-pins" aria-label="地图站点"></div>
-            <div class="map-tools" role="group" aria-label="地图缩放"><button type="button" id="map-in" aria-label="放大地图">+</button><button type="button" id="map-out" aria-label="缩小地图">−</button><button type="button" id="map-home" aria-label="重置地图视图">⌂</button></div>
-            <div class="map-inspector" id="map-inspector" aria-live="polite"></div>
-            <a class="map-note" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">路线示意 · © OpenStreetMap</a>
+  <main class="shell app-shell">
+    <div class="workspace" id="workspace">
+      <section class="panel editor-panel" id="itinerary" role="tabpanel" aria-labelledby="tab-itinerary">
+        <div class="panel-heading"><div><h1>计划步行行程</h1><p>选择地点、出发时间和必须到场的时间。</p></div></div>
+        <form id="itinerary-form">
+          <div class="location-picker" data-location="origin">
+            <label class="field-label" for="origin-query">从哪里出发</label>
+            <div class="picker-row"><input id="origin-query" type="text" maxlength="90" placeholder="例如：武康大楼" autocomplete="off"><button class="button secondary search-place" type="button">搜索</button></div>
+            <div class="picker-actions"><button class="inline-button map-pick" type="button">在地图上选</button><button class="inline-button" type="button" id="geolocate">使用我的位置</button></div>
+            <div class="place-results" id="origin-results" aria-label="出发地点搜索结果"></div>
           </div>
-          <div class="route-foot"><div class="map-legend"><span id="current-legend">当前路线</span><span id="alternative-legend" hidden>对比路线</span></div><button type="button" class="inline-button" id="compare-map" aria-pressed="true" hidden>隐藏原路线</button></div>
-          <div id="schedule-strip" class="schedule-strip" hidden></div>
-          <div id="map-preview-actions" class="map-preview-actions" hidden><a class="text-link" href="#results">返回备选</a><button type="button" class="button primary" id="apply-map-route">采用当前预览</button></div>
-          <ol class="timeline" id="timeline" aria-label="行程时间线"></ol>
-          <a class="outfit-shortcut" href="#wardrobe"><div id="outfit-thumbnail" aria-hidden="true"></div><div><strong>旅行衣橱</strong><small id="outfit-shortcut-summary"></small></div><span>查看穿搭</span></a>
+          <div class="location-picker" data-location="destination">
+            <label class="field-label" for="destination-query">必须到达的地点</label>
+            <div class="picker-row"><input id="destination-query" type="text" maxlength="90" placeholder="例如：上海图书馆（淮海中路）" autocomplete="off"><button class="button secondary search-place" type="button">搜索</button></div>
+            <div class="picker-actions"><button class="inline-button map-pick" type="button">在地图上选</button></div>
+            <div class="place-results" id="destination-results" aria-label="到达地点搜索结果"></div>
+          </div>
+          <div class="optional-row"><button id="add-via" class="inline-button" type="button" aria-expanded="false" aria-controls="via-fields">＋ 添加中途停留</button><button id="fill-real-route" class="inline-button" type="button">填入上海实地点位</button></div>
+          <div id="via-fields" class="location-picker" data-location="via" hidden>
+            <label class="field-label" for="via-query">中途停留</label>
+            <div class="picker-row"><input id="via-query" type="text" maxlength="90" autocomplete="off" placeholder="搜索想停留的地点"><button class="button secondary search-place" type="button">搜索</button></div>
+            <div class="picker-actions"><button class="inline-button map-pick" type="button">在地图上选</button></div>
+            <div class="place-results" id="via-results" aria-label="中途停留地点搜索结果"></div>
+            <label class="field-label" for="via-stay">停留分钟数</label><input type="number" id="via-stay" min="1" max="180" value="15">
+          </div>
+          <div class="time-fields">
+            <label for="trip-date">日期<input id="trip-date" type="date" required></label>
+            <label for="trip-depart">出发<input id="trip-depart" type="time" required></label>
+            <label for="trip-deadline">必须到场<input id="trip-deadline" type="time" required></label>
+            <label for="trip-buffer">提前到场（分钟）<input id="trip-buffer" type="number" value="10" min="0" max="120" required></label>
+          </div>
+          <button class="button primary full" id="calculate" type="submit">计算步行路线</button>
+          <p class="form-note">按上海当地时间计算。起终点坐标会发送给步行路线服务。</p>
+          <p id="trip-message" class="feedback" role="status" hidden></p>
+        </form>
+        <div id="trip-receipt" class="route-receipt" hidden><p id="trip-receipt-text"></p><button class="button secondary" type="button" data-go-tab="replan">根据变化改线</button></div>
+      </section>
+
+      <section class="panel editor-panel" id="replan" role="tabpanel" aria-labelledby="tab-replan" hidden>
+        <div class="panel-heading"><div><h1>旅途中发生了什么？</h1><p id="replan-summary">填写变化，重新计算剩下的路线。</p></div><button id="model-settings" type="button" class="mode-label">启用模型</button></div>
+        <div id="replan-empty" class="empty-state"><p>先设置出发地、终点和到场时间。</p><button class="button primary" type="button" data-go-tab="itinerary">设置行程</button></div>
+        <form id="replan-form" hidden>
+          <div class="composer">
+            <label class="sr-only" for="wish">描述旅途中的变化</label>
+            <textarea id="wish" name="wish" maxlength="300" required rows="4" placeholder="例如：晚出发20分钟，想找家咖啡馆坐15分钟，步行不超过25分钟。"></textarea>
+            <div class="composer-foot"><span id="mode-label" class="source-label">本地解析</span><span id="character-count" aria-hidden="true">0 / 300</span></div>
+          </div>
+          <div class="generate-actions"><button class="button primary generate" type="submit" id="generate">查找真实改线路线</button><button class="button secondary" type="button" id="cancel-generation" hidden>取消</button></div>
+          <p id="demo-note" class="form-note"></p>
+          <p id="generation-progress" class="feedback" role="status" hidden></p>
+        </form>
+        <section class="results" id="results" aria-labelledby="results-title" hidden>
+          <div class="panel-heading results-heading"><h2 id="results-title" tabindex="-1">改线方案</h2><button class="inline-button" type="button" id="undo-route" hidden>撤销这次改线</button></div>
+          <ul class="constraints" id="constraints" aria-label="已识别的行程要求"></ul>
+          <div class="result-grid" id="result-grid"></div>
+          <p id="results-note" class="form-note"></p>
         </section>
+      </section>
 
-      </div>
-      <p id="status" class="sr-only" aria-live="polite"></p>
-    </section>
+      <section class="panel trip-panel" aria-labelledby="trip-title">
+        <div class="panel-heading"><div><h2 id="trip-title" tabindex="-1">路线地图</h2><p id="map-caption">选好地点后，可查看路线和预计到达时间。</p></div><span class="state-pill" id="trip-state">上海</span></div>
+        <div class="map-wrap"><div id="route-map" role="region" aria-label="上海步行地图"></div><p id="map-pick-message" class="map-pick-status" role="status" hidden></p></div>
+        <div id="map-preview-actions" class="map-preview-actions" hidden><button type="button" class="inline-button" id="cancel-preview">返回当前路线</button><button type="button" class="button primary" id="apply-map-route">采用预览方案</button></div>
+        <div id="schedule-strip" class="schedule-strip" hidden></div>
+        <ol class="timeline" id="timeline" aria-label="行程时间线"></ol>
+        <p class="form-note" id="route-footnote"><a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS 步行数据</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">反馈地图问题</a></p>
+      </section>
+    </div>
+    <p id="status" class="sr-only" aria-live="polite"></p>
 
-    <section class="shell wardrobe-section" id="wardrobe" aria-labelledby="wardrobe-title">
-      <div class="section-heading"><div><h2 id="wardrobe-title">旅行衣橱</h2><p id="outfit-context">穿搭建议跟随当天的天气和活动。</p></div><a class="text-link" href="https://github.com/yzy20040507-ops/AIWardrobe" target="_blank" rel="noopener">查看 AIWardrobe 源项目</a></div>
+    <section id="wardrobe" role="tabpanel" aria-labelledby="tab-wardrobe" hidden>
+      <div class="page-heading"><div><h1>旅行衣橱</h1><p id="outfit-context">按行程时段获取天气，再准备衣物和随身清单。</p></div><button class="button secondary" id="refresh-weather" type="button" disabled>刷新天气预报</button></div>
       <div class="wardrobe-grid">
         <section class="panel outfit-panel" aria-labelledby="outfit-title">
-          <div class="panel-heading"><div><h3 id="outfit-title">今天怎么穿</h3><p id="outfit-reason"></p></div><span class="state-pill" id="outfit-badge"></span></div>
-          <div class="outfit-pieces" id="outfit-pieces"></div>
-          <div class="wardrobe-caption"><p id="outfit-mode" class="form-note">样衣体验 · 基于旅行场景的搭配规则</p><button id="wardrobe-model" type="button" class="inline-button" hidden>使用 AIWardrobe 推荐</button></div>
+          <div class="panel-heading"><div><h2 id="outfit-title">今天怎么穿</h2><p id="outfit-reason"></p></div><span class="state-pill" id="outfit-badge"></span></div>
+          <div id="outfit-thumbnail" hidden></div><div class="outfit-pieces" id="outfit-pieces"></div>
+          <div class="wardrobe-caption"><p id="outfit-mode" class="form-note">样衣来自 AIWardrobe，可换成自己的衣物。</p><button id="wardrobe-model" type="button" class="inline-button" hidden>使用 AIWardrobe 推荐</button></div>
           <p id="wardrobe-model-result" class="form-note" aria-live="polite" hidden></p>
         </section>
         <section class="panel packing-panel" aria-labelledby="packing-title">
-          <div class="panel-heading"><div><h3 id="packing-title">随身清单</h3><p id="packing-count"></p></div></div>
+          <div class="panel-heading"><div><h2 id="packing-title">随身清单</h2><p id="packing-count"></p></div></div>
           <div id="packing-list"></div>
           <button type="button" class="button secondary add-clothing" id="add-clothing">＋ 添加自己的衣物</button>
-          <p class="form-note">上传的照片和勾选进度保存在当前浏览器。</p>
+          <p class="form-note">照片和勾选进度保存在当前浏览器。</p>
         </section>
       </div>
     </section>
 
-    <section id="case" class="case-section" aria-labelledby="case-title">
-      <div class="shell case-inner">
-        <div class="case-intro"><p class="eyebrow">产品案例</p><h2 id="case-title">把旅中的临时改线<br>变成一次看得懂的选择</h2><p>TripFlow 面向已经到了目的地、当天有固定预约的短途自由行用户。第一版验证一个问题：计划被打乱时，用户能否更快选定一条可行的替代路线？</p></div>
+    <section id="case" role="tabpanel" aria-labelledby="tab-case" hidden>
+      <div class="case-inner panel"><div><h1>项目说明</h1><p>为有固定到场时间的上海旅客，重新安排路上的下一站。</p></div>
         <div class="case-body">
-          <details open><summary>竞品的哪些交互用在了这里？</summary><p>参考 Wanderlog 的地图与行程同屏、站点联动，以及 Trip.Planner 的行程地图预览和地点替换。TripFlow 把它们用在旅中改线。先在地图上对比两条路线和预约时间，确认后再更新行程。衣橱同步使用这次路线和天气，更新穿搭及随身清单。</p><p class="references"><a href="https://wanderlog.com/travel-maps" target="_blank" rel="noopener">Wanderlog 地图与行程</a><a href="https://www.trip.com/newsroom/trip-com-launches-trip-planner-smart-itineraries-tailored-to-your-travel-style-with-real-time-recommendations/" target="_blank" rel="noopener">Trip.Planner 官方介绍</a><a href="https://github.com/yzy20040507-ops/AIWardrobe" target="_blank" rel="noopener">AIWardrobe</a></p></details>
-          <details><summary>模型、行程规则和用户各负责什么？</summary><p><strong>模型理解变化。</strong> 从一段话中提取时间、预算、避雨和其他需求。</p><p><strong>行程引擎生成路线。</strong> 使用示例地点、开放时段、步行时间和预约缓冲校验方案。模型不可用时，文字试用只能解析常见表达，页面会标明来源。</p><p><strong>用户确认。</strong> 地图上比较草案与当前路线，再决定是否应用。预约时间保持锁定。</p></details>
-          <details><summary>怎么验证用户真的省了时间？</summary><p>招募近期有城市自由行经历的用户，让每人完成两道难度相近的改线题。一道用他们平时的方式调整，一道用 TripFlow，交替任务和工具顺序。记录从发现变化到选定可行路线的耗时，以及预约冲突和放弃次数。</p><p>开始前先确认各题的有效路线和评分标准。当前是验证计划，尚未采集用户实验结果。</p></details>
-          <details><summary>放到小红书或携程，哪一段值得先验证？</summary><p><strong>小红书</strong>可以先验证用户愿不愿意从已收藏笔记里挑出可用地点。候选保留笔记来源，用一次改线任务观察地点采纳率和找回笔记的耗时。</p><p><strong>携程</strong>可以先验证已订项目能否成为改线的锚点。用有时间约束的已预约场景观察冲突率，以及用户能否准确判断哪条路线赶得上。</p></details>
+          <details open><summary>路线和地点从哪里来？</summary><p>使用 OpenStreetMap 地点数据、Photon 地点搜索和 FOSSGIS 的步行路网。旅行衣橱按所选日期和出发时段读取 Open-Meteo 预报，地点提供的营业记录按预计停留时段核对。</p><p class="references"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a><a href="https://github.com/komoot/photon" target="_blank" rel="noopener">Photon</a><a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></details>
+          <details><summary>模型能判断哪些变化？</summary><p>模型提取文字中的时间、步行限制和停留偏好，由步行路线和到场时间校验结果。营业记录、费用和排队信息缺失时会标明需确认。当前位置由浏览器授权获取，也可直接搜索或在地图上选点。</p></details>
+          <details><summary>竞品参考与衣橱来源</summary><p>地图与行程联动参考 Wanderlog，路线预览与采用参考 Trip.Planner。旅行衣橱复用了 AIWardrobe 的样衣和天气感知搭配。</p><p class="references"><a href="https://wanderlog.com/travel-maps" target="_blank" rel="noopener">Wanderlog</a><a href="https://www.trip.com/newsroom/trip-com-launches-trip-planner-smart-itineraries-tailored-to-your-travel-style-with-real-time-recommendations/" target="_blank" rel="noopener">Trip.Planner</a><a href="https://github.com/yzy20040507-ops/AIWardrobe" target="_blank" rel="noopener">AIWardrobe</a></p></details>
         </div>
       </div>
     </section>
   </main>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="#itinerary">TripFlow</a><a href="https://github.com/yzy20040507-ops/TripFlow" target="_blank" rel="noopener">项目源码</a></div></footer>
+
   <dialog id="model-dialog" aria-labelledby="model-title">
-    <div class="panel-heading"><div><h3 id="model-title">选择改线模型</h3><p id="model-dialog-status"></p></div><button type="button" class="close-dialog" id="close-model" aria-label="关闭模型设置">×</button></div>
-    <div class="model-option"><div><strong>本机通义千问</strong><p>需要支持 WebGPU 的浏览器。首次下载约 300 MB，输入在设备上处理。</p></div><button type="button" class="button secondary" id="enable-browser-model">启用本机模型</button></div>
-    <div class="model-option"><div><strong>OpenRouter 云模型</strong><p>需授权自己的账号。使用免费模型，输入会发送给 OpenRouter。</p></div><button type="button" class="button secondary" id="authorize-model">授权云模型</button></div>
-    <button id="disconnect-model" type="button" class="inline-button" hidden>切回文字试用</button>
-    <p id="model-message" class="form-note" role="status"></p>
+    <div class="panel-heading"><div><h2 id="model-title">选择改线模型</h2><p id="model-dialog-status"></p></div><button type="button" class="close-dialog" id="close-model" aria-label="关闭模型设置">×</button></div>
+    <div class="model-option"><div><strong>本机通义千问</strong><p>支持 WebGPU。首次下载约 300 MB，输入在设备上处理。</p></div><button type="button" class="button secondary" id="enable-browser-model">启用本机模型</button></div>
+    <div class="model-option"><div><strong>OpenRouter 云模型</strong><p>授权自己的账号后，输入会发送给 OpenRouter 的免费模型。</p></div><button type="button" class="button secondary" id="authorize-model">授权云模型</button></div>
+    <button id="disconnect-model" type="button" class="inline-button" hidden>切回本地解析</button><p id="model-message" class="form-note" role="status"></p>
   </dialog>
   <dialog id="wardrobe-dialog" aria-labelledby="closet-title">
-    <div class="panel-heading"><div><h3 id="closet-title">我的旅行衣橱</h3><p>选择现有衣物，或添加一件自己的。</p></div><button type="button" class="close-dialog" id="close-closet" aria-label="关闭衣橱">×</button></div>
+    <div class="panel-heading"><div><h2 id="closet-title">我的旅行衣橱</h2><p>选择现有衣物，或添加自己的衣物照片。</p></div><button type="button" class="close-dialog" id="close-closet" aria-label="关闭衣橱">×</button></div>
     <div id="closet-inventory" class="closet-inventory"></div>
     <form id="clothing-form">
       <label class="field-label" for="clothing-name">衣物名称</label><input type="text" id="clothing-name" required maxlength="35" placeholder="例如：防水夹克">
@@ -134,6 +149,5 @@
       <button class="button primary" type="submit">加入衣橱并穿上</button>
     </form>
   </dialog>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">↝</span>TripFlow</a><span>个人产品作品 · 上海场景原型</span><a href="https://commons.wikimedia.org/wiki/File:Wukang_Mansion_20250504-3.jpg" target="_blank" rel="noopener">摄影 Suicasmo · CC0</a></div></footer>
 </body>
 </html>

@@ -44,7 +44,7 @@ window.TripFlowModel = (() => {
     const state = url.searchParams.get('state');
     url.searchParams.delete('code');
     url.searchParams.delete('state');
-    url.hash = 'change-title';
+    url.hash = 'replan';
     history.replaceState(null, '', url);
     const expected = pending ? JSON.parse(pending) : null;
     if (!expected || state !== expected.state || Date.now() > expected.expires) throw Error('Authorization expired');

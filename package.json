@@ -2,6 +2,12 @@
   "name": "tripflow-portfolio",
   "private": true,
   "version": "1.0.0",
-  "scripts": { "start": "node server.cjs" },
-  "dependencies": { "@mlc-ai/web-llm": "0.2.89" }
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "@mlc-ai/web-llm": "0.2.89",
+    "leaflet": "1.9.4",
+    "opening_hours": "3.16.0"
+  }
 }

@@ -1,53 +1,36 @@
-# TripFlow 旅中改线助手
+# TripFlow 上海步行行程
 
-TripFlow 是一个旅中自由输入改线原型。访问者可以描述出发时间改变、预算变少、想找座位等变化。模型将文本转成结构化约束，行程引擎在上海衡复街区的演示地点中筛选和排序，再把路线、预计到场时间和入场缓冲放到同一张地图上。用户可以预览、采用或撤销草案。16:30 的摄影展及 10 分钟入场缓冲是固定条件。
+TripFlow 用于有固定到场时间的城市步行行程。选定起终点、日期和出发时间后，应用查询实际步行路网。旅途中可以用自由文本描述迟到、步行上限或想增加的停留。模型负责理解文字，路线计算依据真实地点、步行时间和到场限制。候选路线可以先预览，再采用或撤销。
 
-旅行衣橱沿用 [AIWardrobe](https://github.com/yzy20040507-ops/AIWardrobe) 的样衣和天气感知搭配思路。改线后可以看到更新的目的地和步行时长，雨天带来不同的裤装推荐和随身清单。支持换装、上传衣物照片、勾选清单。照片和衣橱选择保存在当前浏览器中。
+## 在线体验
 
-## 本地体验
+[打开 TripFlow](https://yzy20040507-ops.github.io/TripFlow/)
 
-直接打开 `index.html` 可以体验文本规则。使用 Node.js 20+ 安装本机模型运行库并启动完整预览。
+- **行程**支持搜索上海地点、使用浏览器定位、在地图选点，或者填入武康大楼和上海图书馆两个实地点位。可加一个中途停留并指定时长。
+- **改线**接受自由文本，如“想在路上喝杯咖啡，停 10 分钟，步行不超过 40 分钟”。地图对比当前路线与备选路线，采用前会重新查询完整的步行路径。
+- **旅行衣橱**按出发地和行程时段匹配天气预报。可以替换样衣、上传自己的衣物并勾选清单。照片保存在浏览器里。
+- **项目说明**记录数据来源和设计参考。
+
+当前支持上海范围内的同日步行行程，统一使用上海当地时间。步行到达时间是路网估算。地图未记录的费用、实时排队和场地可用性需要核对，路线不保证这些条件。天气为时段预报。
+
+## 数据与依赖
+
+- 地点搜索使用 [Photon](https://github.com/komoot/photon)，沿途地点使用 [Private.coffee Overpass](https://overpass.private.coffee/) 或 Photon。仅在用户主动查询时请求，地点数据属 [OpenStreetMap contributors / ODbL](https://www.openstreetmap.org/copyright)。
+- 步行使用 [FOSSGIS OSRM](https://routing.openstreetmap.de/about.html)。路由请求间隔至少一秒，页面保留最近的查询结果。公共服务有使用限制，适用于当前作品集的小流量使用。
+- 天气使用 [Open-Meteo](https://open-meteo.com/)。地图使用 [Leaflet](https://leafletjs.com/)，营业时段解析使用未经修改的 [opening_hours.js](https://github.com/opening-hours/opening_hours.js) 和 [SunCalc](https://github.com/mourner/suncalc)。发布目录包含第三方许可证，也可以从上述项目获取源代码。
+- 样衣来源为 [AIWardrobe](https://github.com/yzy20040507-ops/AIWardrobe/tree/main/backend/uploads/demo)，MIT 许可证见 `assets/wardrobe/LICENSE`。运动鞋照片来自 [Wikimedia Commons · CC0](https://commons.wikimedia.org/wiki/File:Sports_shoes.jpg)。
+
+## 启动与模型
 
 ```powershell
 npm ci --ignore-scripts
 npm start
 ```
 
-浏览器打开 `http://127.0.0.1:4173/`。场所名、预约、花费、开放时间及通勤耗时均是演示设定。地图底图使用上海衡复街区道路数据，路线为演示连线。
+浏览器打开 `http://127.0.0.1:4173/`。不连接模型也能查真实路线，并使用本地规则解析常见描述。
 
-## 自由文本与模型
+- **本机模型**在改线页启用通义千问。需要支持 WebGPU，首次下载约 300 MB 的模型文件，输入在设备上处理。
+- **云模型**可通过 [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth) 授权当前标签页。网页只使用免费模型路由。
+- 本地服务可用 `TRIPFLOW_API_KEY`、`TRIPFLOW_MODEL` 和可选的 `TRIPFLOW_API_BASE` 接入支持 JSON 输出的 Chat Completions 服务。`TRIPFLOW_WARDROBE_URL` 可接入单独运行的 AIWardrobe 服务。
 
-- **本机模型**。通过「启用模型」选择通义千问。需要支持 WebGPU 的浏览器，首次会下载和编译模型；文字在本机运行。 [WebLLM](https://webllm.mlc.ai/)
-- **云模型**。在同一处使用 OpenRouter OAuth 授权自己的账号。公开版调用 `openrouter/free`，授权在当前浏览器标签页保存。 [OpenRouter OAuth](https://openrouter.ai/docs/guides/overview/auth/oauth)
-- **文字试用**。无需安装或授权，按规则读取常见表达和显式数值。模型调用失败时会标注规则回退。适用于预览交互和预约校验。
-
-用自己的 OpenAI 兼容服务时，将 `TRIPFLOW_API_KEY` 和 `TRIPFLOW_MODEL` 配置为服务端环境变量。`TRIPFLOW_API_BASE` 可选，默认 `https://api.openai.com/v1/`。通过本机环境配置或 Node.js 的 `--env-file` 传入密钥。模型需支持 JSON 模式。 [Chat Completions 接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
-
-```powershell
-node --env-file=.env server.cjs
-```
-
-自由输入始终可见。任一模型返回的时间、预算、步行条件和场景偏好均经字段验证。路线引擎根据固定地点的时间、花费和预约缓冲独立计算。服务端默认监听本机。
-
-如需调用原 AIWardrobe 服务，将 `TRIPFLOW_WARDROBE_URL` 设为其后端地址，例如 `http://127.0.0.1:8000`。旅行衣橱会显示「使用 AIWardrobe 推荐」，把当前城市、场景和停留点传给它的 `/api/recommendation`。原服务独立读取自己的衣橱和天气配置。公开版默认可直接试用样衣、手动录入和规则搭配。
-
-## 发布投递版
-
-1. 将项目推到本人 GitHub 仓库的 `main` 分支。
-2. 在仓库 **Settings → Pages → Build and deployment** 将 Source 设为 **GitHub Actions**。启用后运行一次 **Deploy TripFlow to GitHub Pages**。
-3. 打开 Actions 部署结果给出的 `https://账号.github.io/仓库名/`。投递前，从未登录的浏览器和国内手机流量试一次，确认核心操作走得通。 [GitHub Pages 官方发布说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-GitHub Pages 版本可使用文字试用，也可在浏览器启用本机模型或授权 OpenRouter。要默认提供共享模型，需要单独部署服务端和管理调用配额。浏览器端模型运行库随网页一并发布，模型权重由 WebLLM 下载。
-
-## 作品陈述
-
-> TripFlow 是一个旅中改线助手。用户可以输入“我迟到了半小时，预算只剩 30 元，想找室内坐会儿”。模型读取这个变化，行程引擎排除赶不上预约的路线，再把调整后的路线、开销和预计到场时间一起展示。用户看过草案后确认是否更新。
-
-当前状态为个人作品原型。网页包含针对小红书、携程的产品切入点，以及后续可用性验证计划。
-
-## 设计参考与素材
-
-- 地图与站点联动参考 [Wanderlog](https://wanderlog.com/travel-maps)，路线图预览和替换参考 [Trip.Planner](https://www.trip.com/newsroom/trip-com-launches-trip-planner-smart-itineraries-tailored-to-your-travel-style-with-real-time-recommendations/)。
-- 武康大楼摄影 [Suicasmo · CC0](https://commons.wikimedia.org/wiki/File:Wukang_Mansion_20250504-3.jpg)，运动鞋摄影 [Wikimedia Commons · CC0](https://commons.wikimedia.org/wiki/File:Sports_shoes.jpg)。
-- 样衣来源为 [AIWardrobe demo](https://github.com/yzy20040507-ops/AIWardrobe/tree/main/backend/uploads/demo)。原项目的 MIT 许可证附于 `assets/wardrobe/LICENSE`。
-- `assets/map-data.js` 是上海衡复街区 `[31.2008, 121.4268, 31.2190, 121.4477]` 内的道路和公园数据，经简化坐标及样式分组后以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。数据来自 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
+GitHub Pages 使用 `.github/workflows/pages.yml` 自动发布。浏览器公共版可使用本机或用户授权的云模型，无需配置站点共享密钥。

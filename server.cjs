@@ -20,10 +20,13 @@ const files = {
   '/model.js': ['model.js', 'text/javascript; charset=utf-8'],
   '/model-worker.mjs': ['model-worker.mjs', 'text/javascript; charset=utf-8'],
   '/web-llm.mjs': ['node_modules/@mlc-ai/web-llm/lib/index.js', 'text/javascript; charset=utf-8'],
+  '/live-data.js': ['live-data.js', 'text/javascript; charset=utf-8'],
+  '/vendor/leaflet.js': ['node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8'],
+  '/vendor/leaflet.css': ['node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8'],
+  '/vendor/suncalc.js': ['node_modules/suncalc/suncalc.cjs', 'text/javascript; charset=utf-8'],
+  '/vendor/opening-hours.js': ['node_modules/opening_hours/build/opening_hours.js', 'text/javascript; charset=utf-8'],
   '/map.js': ['map.js', 'text/javascript; charset=utf-8'],
   '/wardrobe.js': ['wardrobe.js', 'text/javascript; charset=utf-8'],
-  '/assets/map-data.js': ['assets/map-data.js', 'text/javascript; charset=utf-8'],
-  '/assets/wukang.jpg': ['assets/wukang.jpg', 'image/jpeg'],
   '/assets/wardrobe/sample_top_hoodie.png': ['assets/wardrobe/sample_top_hoodie.png', 'image/png'],
   '/assets/wardrobe/sample_bottom_pants.png': ['assets/wardrobe/sample_bottom_pants.png', 'image/png'],
   '/assets/wardrobe/sample_shoes_sneaker.png': ['assets/wardrobe/sample_shoes_sneaker.png', 'image/png'],
@@ -84,15 +87,14 @@ async function interpret(request, response) {
 async function recommendOutfit(url, response) {
   if (!wardrobeBase) return json(response, 503, { error: 'AIWardrobe is not configured' });
   const scenario = url.searchParams.get('scenario');
-  const stop = url.searchParams.get('stop');
+  const stopName = (url.searchParams.get('stopName') || '步行行程终点').slice(0,100);
   const events = { rain: '下雨', hot: '炎热', cold: '降温', tired: '步行疲劳' };
   const event = Object.hasOwn(events, scenario) ? events[scenario] : '多云';
-  const route = planner.catalog.find(({ id }) => id === stop);
   const target = new URL('/api/recommendation', wardrobeBase);
   target.search = new URLSearchParams({
     location: 'Shanghai, Shanghai, China',
     mode: 'goal_first',
-    goal: `设计一个穿搭方案，应对上海半日漫游中的演示条件「${event}」，计划去${route?.name || planner.original.name}及摄影展。`,
+    goal: `为步行去${stopName}准备合适的穿搭。关注${event}情况下的步行需求。`,
   });
   try {
     const upstream = await fetch(target, { redirect: 'error', signal: AbortSignal.timeout(23000) });

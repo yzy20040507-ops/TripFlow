@@ -27,11 +27,17 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Prepare static website
         run: |
-          mkdir -p public
-          cp index.html styles.css runtime.js planner.js model.js model-worker.mjs map.js wardrobe.js app.js public/
+          mkdir -p public/vendor
+          cp index.html styles.css runtime.js planner.js model.js model-worker.mjs map.js live-data.js wardrobe.js app.js public/
           cp -R assets public/
           cp node_modules/@mlc-ai/web-llm/lib/index.js public/web-llm.mjs
           cp node_modules/@mlc-ai/web-llm/LICENSE public/web-llm-LICENSE
+          cp node_modules/leaflet/dist/leaflet.js node_modules/leaflet/dist/leaflet.css public/vendor/
+          cp node_modules/leaflet/LICENSE public/vendor/leaflet-LICENSE
+          cp node_modules/suncalc/suncalc.cjs public/vendor/suncalc.js
+          cp node_modules/suncalc/LICENSE public/vendor/suncalc-LICENSE
+          cp node_modules/opening_hours/build/opening_hours.js public/vendor/opening-hours.js
+          cp -R node_modules/opening_hours/LICENSES public/vendor/opening-hours-LICENSES
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
